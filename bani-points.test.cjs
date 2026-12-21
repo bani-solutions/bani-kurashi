@@ -37,9 +37,34 @@ const oldBalance=setup({items:[item('legacy-80')],balance:80});assert.equal(oldB
 
 
 // Dance is unlocked only by the durable point ledger, and opens after a successful milestone.
-const dance=setup({items:[item('to50')],balance:49});assert.equal(dance.$('dance-reward').hidden,true);assert.ok(!dance.$('dance-dialog').open);dance.exchange();assert.equal(dance.points(),0);assert.equal(dance.$('dance-reward').hidden,false);assert.equal(dance.$('dance-dialog').open,true);dance.$('dance-close').listeners.click();assert.equal(dance.$('dance-dialog').open,false);assert.equal(dance.$('dance-video').paused,true);dance.$('dance-reward').listeners.click();assert.equal(dance.$('dance-dialog').open,true);assert.equal(dance.points(),0);
-const dReload=setup({storage:dance.storage});assert.equal(dReload.$('dance-reward').hidden,false);assert.ok(!dReload.$('dance-dialog').open);
-const dFail=setup({items:[item('fail50')],balance:49,failKey:pk});dFail.exchange();assert.equal(dFail.$('dance-reward').hidden,true);assert.ok(!dFail.$('dance-dialog').open);
-const familyDance=setup();familyDance.api.activate('couple',[],()=>{},'wife');familyDance.api.sharedPoints({version:1,balance:49,nextReward:0,claimed:[]});assert.equal(familyDance.$('dance-reward').hidden,true);familyDance.api.sharedPoints({version:1,balance:0,nextReward:1,claimed:[]});assert.equal(familyDance.$('dance-reward').hidden,false);assert.ok(!familyDance.$('dance-dialog').open);familyDance.$('dance-reward').listeners.click();assert.equal(familyDance.$('dance-dialog').open,true);familyDance.api.deactivate();assert.equal(familyDance.$('dance-reward').hidden,true);assert.equal(familyDance.$('dance-dialog').open,false);
-const cycle=setup({storage:new Map([[pk,JSON.stringify({version:1,balance:0,nextReward:0,claimed:Array.from({length:500},(_,i)=>String(i))})]])});assert.equal(cycle.$('dance-reward').hidden,false);
-console.log('PASS: 50P dance unlock, replay, reload, failed exchange, shared snapshot, scope isolation, tenth milestone');
+assert.doesNotMatch(fs.readFileSync('index.html','utf8'), /id="dance-reward"/);
+const dance=setup({items:[item('to50')],balance:49});
+assert.ok(!dance.$('dance-dialog').open);
+dance.exchange();
+assert.equal(dance.points(),0);
+assert.equal(dance.$('dance-dialog').open,true);
+dance.$('dance-close').listeners.click();
+assert.equal(dance.$('dance-dialog').open,false);
+assert.equal(dance.$('dance-video').paused,true);
+const dReload=setup({storage:dance.storage});
+assert.ok(!dReload.$('dance-dialog').open);
+assert.ok(!dReload.$('dance-video').src);
+const dFail=setup({items:[item('fail50')],balance:49,failKey:pk});
+dFail.exchange();
+assert.ok(!dFail.$('dance-dialog').open);
+const cycle=setup({balance:49,nextReward:9,items:[item('tenth')]});
+cycle.exchange();
+assert.equal(cycle.test.state().nextReward,0);
+assert.equal(cycle.$('dance-dialog').open,true);
+const familyDance=setup();
+familyDance.api.activate('couple',[item('shared50')],()=>{},'wife');
+familyDance.api.sharedPoints({version:1,balance:49,nextReward:1,claimed:[]});
+assert.ok(!familyDance.$('dance-dialog').open);
+familyDance.api.configurePoints(async ids=>({added:1,rewards:1,rewardIndex:1,removed:ids,points:{balance:0}}));
+familyDance.exchange();
+setImmediate(()=>{
+ assert.equal(familyDance.$('dance-dialog').open,true);
+ familyDance.api.deactivate();
+ assert.equal(familyDance.$('dance-dialog').open,false);
+ console.log('PASS: 50P dance on successful exchange only, close, reload, failed exchange, family exchange, tenth milestone');
+});
