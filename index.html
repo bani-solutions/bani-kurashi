@@ -23,6 +23,7 @@ main{padding-top:calc(var(--host-height,164px) + 20px)}
 .backup-help{margin-top:12px}.backup-help summary{font-size:13px;color:#667b68;cursor:pointer;padding:4px 0}
 #items{overflow-anchor:none}.item{overflow-anchor:none}.item-name.forget-prone{color:#b52e32;font-weight:600}.done .item-name.forget-prone{color:#916464}#clear-done{display:block;width:100%;margin:0 0 14px}.concierge-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:12px}.concierge-head h2{margin:0}.concierge-hint{font-size:11px;color:#587b5e;line-height:1.5}@media(max-width:420px){.concierge-head h2{font-size:16px}.concierge-hint{font-size:10px}}#exchange-history-list{list-style:none;padding:0;font-size:13px;line-height:1.7;max-height:320px;overflow:auto}#exchange-history-list>li{border-bottom:1px solid #edf0e9;padding:8px 0}#exchange-history-list p{margin:0 0 4px;font-weight:600}#exchange-history-list ul{padding-left:1.3em;overflow-wrap:anywhere}
 #dance-dialog{border:1px solid #c5ddd0;border-radius:18px;background:#f6f7f0;color:#293a30;width:min(92vw,410px);max-height:92vh;padding:14px;overflow:auto;text-align:center}
+#dance-dialog:not([open]){display:none}
 #dance-dialog::backdrop{background:#20382d99}
 #dance-dialog h2{margin:0 0 8px;color:#285e55}
 #dance-dialog video{display:block;width:100%;max-height:64vh;aspect-ratio:3/4;object-fit:contain;border-radius:12px;background:#e4f6ec}
@@ -56,7 +57,7 @@ main{padding-top:calc(var(--host-height,164px) + 20px)}
 <p>復元は共有を終了してから「バックアップから復元」でファイルを選び、内容を確認します。端末内データを置き換えますが、「復元前に戻す」で取り消せます。家族の共有データを直接上書きする操作ではありません。</p>
 </div></details></header>
 <nav class="tabs" aria-label="リストを選ぶ"><button id="shopping" type="button" class="active" aria-pressed="true"><span id="shopping-tab-label">買うもの(0)</span><span aria-hidden="true"> 🛍️</span></button><button id="todo" type="button" aria-pressed="false"><span id="todo-tab-label">ToDo(0)</span><span aria-hidden="true"> ✅</span></button></nav>
-<dialog id="dance-dialog" aria-labelledby="dance-title"><h2 id="dance-title">50バニP達成おめでとう！</h2><video id="dance-video" controls playsinline preload="none" data-src="banihei-dance-50p.mp4" aria-label="バニ平のお祝いダンス"></video><p class="help">いつも頑張ってくれてありがとうバニ！ 音量に気をつけて再生してね。</p><p id="dance-error" class="help" role="status" hidden>動画を読み込めなかったバニ。通信を確認して、再読み込みしてね。</p><button id="dance-retry" type="button" hidden>動画を再読み込み</button><button id="dance-close" type="button" class="primary">閉じる</button></dialog>
+<template id="dance-template"><dialog id="dance-dialog" aria-labelledby="dance-title"><h2 id="dance-title">50バニP達成おめでとう！</h2><video id="dance-video" controls playsinline preload="none" data-src="banihei-dance-50p.mp4" aria-label="バニ平のお祝いダンス"></video><p class="help">いつも頑張ってくれてありがとうバニ！ 音量に気をつけて再生してね。</p><p id="dance-error" class="help" role="status" hidden>動画を読み込めなかったバニ。通信を確認して、再読み込みしてね。</p><button id="dance-retry" type="button" hidden>動画を再読み込み</button><button id="dance-close" type="button" class="primary">閉じる</button></dialog></template>
 <section class="card" aria-labelledby="heading"><div class="list-head"><h2 id="heading" aria-label="買うもの">買うもの 🛍️</h2><div class="list-actions"><p id="count"></p><button type="button" id="copy-list" class="mini">リストをコピー</button></div></div><details class="tools"><summary>リストの操作</summary><div class="tools-panel"><button type="button" id="reorder" aria-pressed="false">並べ替え</button><button type="button" id="clear-all" class="danger">すべて一括削除</button></div></details><div id="copy-panel" hidden><label for="copy-text" class="help">長押しして「すべて選択」→「コピー」</label><textarea id="copy-text" readonly aria-label="手動コピー用のリスト" rows="5"></textarea><button type="button" id="copy-close" class="mini">閉じる</button></div><ul id="items"></ul><button type="button" id="clear-done" class="primary" hidden>完了分をバニPと交換</button><form id="form"><div class="add-row"><input id="entry" aria-label="追加する項目" placeholder="買うものを入力" maxlength="300" required><button class="primary" id="add" type="submit">追加</button></div><label id="due-wrap" hidden>日時（任意）<input type="datetime-local" id="due" aria-label="ToDoの日時（任意）"></label></form><p id="status" role="status"></p><button id="undo" type="button" hidden>削除を取り消す</button></section>
 <section class="card" aria-labelledby="concierge-heading"><div class="concierge-head"><h2 id="concierge-heading">バニコンシェルジュ<span aria-hidden="true"> 🐰</span></h2><span class="concierge-hint">たくさん追加するときはココ👌</span></div><div class="examples"><button id="chat-shopping-shortcut" type="button">◯◯を買うものに追加して</button><button id="chat-todo-shortcut" type="button">◯◯をToDoに追加して</button></div><form id="chat-form" class="chat-form"><input id="chat-input" aria-label="バニ平へのメッセージ" placeholder="バニ平にお願いする" maxlength="1000" required><button class="primary" type="submit">送信</button></form><div id="todo-date-panel" hidden><p id="todo-date-question" class="help"></p><label>日付<input id="todo-chat-date" type="date" aria-label="予定の日付"></label><div class="backup-actions"><button id="todo-date-save" type="button">この日付で登録</button><button id="todo-date-none" type="button">日付なし</button><button id="todo-date-cancel" type="button">残りをキャンセル</button></div></div><p id="chat-status" role="status"></p></section><section class="card" aria-labelledby="exchange-history-heading"><h2 id="exchange-history-heading">最近のバニP交換履歴<span aria-hidden="true"> 📜</span></h2><p id="exchange-history-note" class="help"></p><ul id="exchange-history-list"></ul></section><section class="card" aria-labelledby="backup-heading"><h2 id="backup-heading">バックアップ<span aria-hidden="true"> 💾</span></h2><div class="backup-actions"><button id="backup-save" class="primary" type="button">バックアップを保存</button><button id="backup-open" type="button">バックアップから復元</button></div><input id="backup-file" type="file" accept=".json,application/json" hidden><div id="restore-preview" hidden><p id="restore-summary" class="help"></p><p class="help">端末内データを置き換えます。旧ファイルにバニPがなければ今の残高を保ちます。「復元前に戻す」で取り消せます。</p><div class="backup-actions"><button id="restore-confirm" type="button" class="primary">この内容で復元</button><button id="restore-cancel" type="button">キャンセル</button></div></div><button id="restore-undo" type="button" hidden>復元前に戻す</button><p id="backup-status" class="help" role="status"></p><details id="backup-help" class="backup-help"><summary>説明</summary><p class="help">表示中のリストとバニPを保存します（会話記録も含む）。ファイルは「ファイル」アプリなどに保管してください。</p><p class="help">復元は共有を終了してから。端末内データを置き換えますが、「復元前に戻す」で取り消せます。</p></details></section><section class="card" aria-labelledby="sharing-heading"><h2 id="sharing-heading">共有<span aria-hidden="true"> 🔗</span></h2><button id="family-state" type="button" class="mini" style="width:100%;margin-top:10px">この端末のみ・共有設定を開く</button><details id="family-panel"><summary>共有設定</summary><p id="sync-status" class="help" role="status">この端末だけで利用中</p><div id="sync-controls" class="tools-panel"><button id="sync-start" type="button">共有設定を開く</button></div><p class="help">共有するのは買うもの・ToDoです。バニPも家族で共有し、会話はこの端末に残ります。元の端末内リストも保管します。</p></details></section><p class="bottom-note">端末のみのリストと会話はこのブラウザに保存されます。共有中のリストは家族と同期します。</p></main>
 <script>
@@ -176,26 +177,32 @@ function renderExchangeHistory(){
  var entries=recentHistory(source.history);if(!entries.length){list.textContent='まだ交換履歴はありません。更新後の交換から記録します。';return}
  entries.forEach(function(entry){var row=document.createElement('li'),title=document.createElement('p'),names=document.createElement('ul');title.textContent=new Date(entry.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ／ +'+entry.items.reduce(function(n,x){return n+x.points},0)+'バニP';row.appendChild(title);entry.items.forEach(function(x){var item=document.createElement('li');item.textContent=(x.type==='shopping'?'買うもの：':'ToDo：')+x.name+(x.points?'':'（交換済み・再加算なし）');names.appendChild(item)});row.appendChild(names);list.appendChild(row)});
 }
-function stopDance(){var video=el('dance-video');if(typeof video.pause==='function')video.pause();try{video.currentTime=0}catch(ignore){}}
-function closeDance(){var dialog=el('dance-dialog');stopDance();if(dialog.open&&typeof dialog.close==='function')dialog.close()}
+function closeDance(){var dialog=el('dance-dialog');if(dialog&&dialog.open)dialog.close()}
 function openDance(){
- var dialog=el('dance-dialog');
- if(dialog.open)return;
+ if(el('dance-dialog'))return;
+ var dialog=el('dance-template').content.firstElementChild.cloneNode(true);
  if(typeof dialog.showModal!=='function')return;
+ var video=dialog.querySelector('#dance-video');
+ var error=dialog.querySelector('#dance-error');
+ var retry=dialog.querySelector('#dance-retry');
+ function loadVideo(){
+  if(!dialog.open)return;
+  error.hidden=true;
+  retry.hidden=true;
+  video.src=video.dataset.src;
+ }
+ retry.addEventListener('click',loadVideo);
+ dialog.querySelector('#dance-close').addEventListener('click',closeDance);
+ dialog.addEventListener('close',function(){
+  video.pause();
+  video.removeAttribute('src');
+  dialog.remove();
+ });
+ video.addEventListener('error',function(){error.hidden=false;retry.hidden=false});
+ document.body.appendChild(dialog);
  dialog.showModal();
- loadDanceVideo();
+ loadVideo();
 }
-function loadDanceVideo(){
- if(!el('dance-dialog').open)return;
- var video=el('dance-video');
- el('dance-error').hidden=true;
- el('dance-retry').hidden=true;
- video.src=video.dataset.src;
-}
-el('dance-retry').addEventListener('click',loadDanceVideo);
-el('dance-close').addEventListener('click',closeDance);
-el('dance-dialog').addEventListener('close',stopDance);
-el('dance-video').addEventListener('error',function(){el('dance-error').hidden=false;el('dance-retry').hidden=false});
 function renderPoints(){renderExchangeHistory();el('bani-points').textContent=sharedMode?(sharedPointValue?sharedPointValue.balance+' バニP（家族共有）':'共有バニP確認中'):pointsReadable?baniPoints.balance+' バニP':'バニP読込エラー'}
 readPoints();
 var pointRewards=[

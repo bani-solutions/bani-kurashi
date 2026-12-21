@@ -6,10 +6,23 @@ function setup({items=[],balance=0,nextReward=0,storage=new Map(),pointsRaw,fail
  if(!storage.has(lk))storage.set(lk,JSON.stringify(items));
  if(pointsRaw!==undefined)storage.set(pk,pointsRaw);else if(!storage.has(pk)&&balance)storage.set(pk,JSON.stringify({version:1,balance,nextReward,claimed:[]}));
  const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,new E());return elements.get(id)};let failure=failKey;
- const ctx={document:{getElementById:$,createTextNode:t=>({textContent:t}),createElement:()=>new E(),querySelectorAll:()=>[],body:new E()},localStorage:{getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>{if(k===failure)throw Error('full');storage.set(k,v)},removeItem:k=>storage.delete(k)},Image:class{},window:{},setTimeout:()=>0,clearTimeout(){},Date,console,Blob,URL,confirm:()=>true,navigator:{},location:{hash:''},URLSearchParams};
+ const body=new E();
+ const danceElements=new Map();
+ function cloneDance(){
+  const dialog=new E();
+  for(const id of ['dance-video','dance-error','dance-retry','dance-close'])danceElements.set(id,new E());
+  danceElements.get('dance-video').dataset.src='banihei-dance-50p.mp4';
+  danceElements.get('dance-video').removeAttribute=()=>{};
+  dialog.querySelector=selector=>danceElements.get(selector.slice(1));
+  dialog.remove=()=>{for(const id of danceElements.keys())elements.delete(id);elements.delete('dance-dialog')};
+  return dialog;
+ }
+ $('dance-template').content={firstElementChild:{cloneNode:cloneDance}};
+ body.appendChild=dialog=>{elements.set('dance-dialog',dialog);for(const [id,element] of danceElements)elements.set(id,element)};
+ const ctx={document:{getElementById:id=>id.startsWith('dance-')?elements.get(id)||null:$(id),createTextNode:t=>({textContent:t}),createElement:()=>new E(),querySelectorAll:()=>[],body},localStorage:{getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>{if(k===failure)throw Error('full');storage.set(k,v)},removeItem:k=>storage.delete(k)},Image:class{},window:{},setTimeout:()=>0,clearTimeout(){},Date,console,Blob,URL,confirm:()=>true,navigator:{},location:{hash:''},URLSearchParams};
  vm.createContext(ctx);const source=fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];vm.runInContext(source.replace('})();','window.PointTest={state:function(){return baniPoints},backup:buildBackup,restore:function(value){pendingBackup=value},rewards:pointRewards};})();'),ctx);
  const api=ctx.window.BaniFamily,test=ctx.window.PointTest;
- return {ctx,$,storage,api,test,exchange:()=>$('clear-done').listeners.click(),message:()=>$('host-message').textContent,points:()=>test.state().balance,fail:k=>failure=k};
+ return {ctx,$,storage,api,test,dance:()=>elements.get('dance-dialog'),exchange:()=>$('clear-done').listeners.click(),message:()=>$('host-message').textContent,points:()=>test.state().balance,fail:k=>failure=k};
 }
 // Only checked items of the selected list count. Checking alone and ordinary deletion do not earn points.
 const a=setup({items:[item('a'),item('b'),item('c'),item('todo',true,'todo'),item('open',false)]});assert.equal(a.points(),0);a.exchange();assert.equal(a.points(),3);assert.equal(a.api.snapshot().length,2);assert.equal(a.$('bani-points').textContent,'3 バニP');a.exchange();assert.equal(a.points(),3);a.$('undo').listeners.click();assert.equal(a.api.snapshot().length,5);a.exchange();assert.equal(a.points(),3,'undo must not allow another credit');a.$('todo').listeners.click();a.exchange();assert.equal(a.points(),4);a.$('clear-all').listeners.click();assert.equal(a.points(),4);
@@ -39,32 +52,37 @@ const oldBalance=setup({items:[item('legacy-80')],balance:80});assert.equal(oldB
 // Dance is unlocked only by the durable point ledger, and opens after a successful milestone.
 assert.doesNotMatch(fs.readFileSync('index.html','utf8'), /id="dance-reward"/);
 const dance=setup({items:[item('to50')],balance:49});
-assert.ok(!dance.$('dance-dialog').open);
+assert.equal(dance.dance(),undefined);
+dance.$('todo').listeners.click();
+assert.equal(dance.dance(),undefined);
+dance.$('shopping').listeners.click();
 dance.exchange();
 assert.equal(dance.points(),0);
-assert.equal(dance.$('dance-dialog').open,true);
+assert.equal(dance.dance()?.open,true);
 dance.$('dance-close').listeners.click();
-assert.equal(dance.$('dance-dialog').open,false);
-assert.equal(dance.$('dance-video').paused,true);
+assert.equal(dance.dance(),undefined);
 const dReload=setup({storage:dance.storage});
-assert.ok(!dReload.$('dance-dialog').open);
-assert.ok(!dReload.$('dance-video').src);
+assert.ok(!dReload.dance()?.open);
+dReload.$('todo').listeners.click();
+assert.equal(dReload.dance(),undefined);
+dReload.$('shopping').listeners.click();
+assert.equal(dReload.dance(),undefined);
 const dFail=setup({items:[item('fail50')],balance:49,failKey:pk});
 dFail.exchange();
-assert.ok(!dFail.$('dance-dialog').open);
+assert.ok(!dFail.dance()?.open);
 const cycle=setup({balance:49,nextReward:9,items:[item('tenth')]});
 cycle.exchange();
 assert.equal(cycle.test.state().nextReward,0);
-assert.equal(cycle.$('dance-dialog').open,true);
+assert.equal(cycle.dance()?.open,true);
 const familyDance=setup();
 familyDance.api.activate('couple',[item('shared50')],()=>{},'wife');
 familyDance.api.sharedPoints({version:1,balance:49,nextReward:1,claimed:[]});
-assert.ok(!familyDance.$('dance-dialog').open);
+assert.ok(!familyDance.dance()?.open);
 familyDance.api.configurePoints(async ids=>({added:1,rewards:1,rewardIndex:1,removed:ids,points:{balance:0}}));
 familyDance.exchange();
 setImmediate(()=>{
- assert.equal(familyDance.$('dance-dialog').open,true);
+ assert.equal(familyDance.dance()?.open,true);
  familyDance.api.deactivate();
- assert.equal(familyDance.$('dance-dialog').open,false);
+ assert.equal(familyDance.dance(),undefined);
  console.log('PASS: 50P dance on successful exchange only, close, reload, failed exchange, family exchange, tenth milestone');
 });
