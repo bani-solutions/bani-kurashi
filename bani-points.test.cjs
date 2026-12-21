@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-class E{constructor(){this.children=[];this.value='';this.dataset={};this.listeners={};this.classList={add(){},remove(){},toggle(){}}}addEventListener(k,f){this.listeners[k]=f}appendChild(x){this.children.push(x)}setAttribute(){}getAttribute(){return ''}focus(){}select(){}remove(){}append(...xs){this.children.push(...xs)}get textContent(){return this.text||''}set textContent(x){this.text=x;this.children=[]}}
+class E{showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}pause(){this.paused=true}constructor(){this.children=[];this.value='';this.dataset={};this.listeners={};this.classList={add(){},remove(){},toggle(){}}}addEventListener(k,f){this.listeners[k]=f}appendChild(x){this.children.push(x)}setAttribute(){}getAttribute(){return ''}focus(){}select(){}remove(){}append(...xs){this.children.push(...xs)}get textContent(){return this.text||''}set textContent(x){this.text=x;this.children=[]}}
 const pk='bani-kurashi-points-v1',lk='bani-kurashi-test-v2';
 const item=(id,done=true,type='shopping')=>({id,name:'項目'+id,done,type,due:type==='todo'?'2026-10-27T10:00':''});
 function setup({items=[],balance=0,nextReward=0,storage=new Map(),pointsRaw,failKey,failQueue=false}={}){
@@ -34,3 +34,12 @@ console.log('PASS: checked-only exchange, per-list counts, no ordinary-delete cr
 
 const oldBalance=setup({items:[item('legacy-80')],balance:80});assert.equal(oldBalance.points(),80);oldBalance.exchange();assert.equal(oldBalance.points(),31);assert.match(oldBalance.message(),/50バニP達成/);
 
+
+
+// Dance is unlocked only by the durable point ledger, and opens after a successful milestone.
+const dance=setup({items:[item('to50')],balance:49});assert.equal(dance.$('dance-reward').hidden,true);assert.ok(!dance.$('dance-dialog').open);dance.exchange();assert.equal(dance.points(),0);assert.equal(dance.$('dance-reward').hidden,false);assert.equal(dance.$('dance-dialog').open,true);dance.$('dance-close').listeners.click();assert.equal(dance.$('dance-dialog').open,false);assert.equal(dance.$('dance-video').paused,true);dance.$('dance-reward').listeners.click();assert.equal(dance.$('dance-dialog').open,true);assert.equal(dance.points(),0);
+const dReload=setup({storage:dance.storage});assert.equal(dReload.$('dance-reward').hidden,false);assert.ok(!dReload.$('dance-dialog').open);
+const dFail=setup({items:[item('fail50')],balance:49,failKey:pk});dFail.exchange();assert.equal(dFail.$('dance-reward').hidden,true);assert.ok(!dFail.$('dance-dialog').open);
+const familyDance=setup();familyDance.api.activate('couple',[],()=>{},'wife');familyDance.api.sharedPoints({version:1,balance:49,nextReward:0,claimed:[]});assert.equal(familyDance.$('dance-reward').hidden,true);familyDance.api.sharedPoints({version:1,balance:0,nextReward:1,claimed:[]});assert.equal(familyDance.$('dance-reward').hidden,false);assert.ok(!familyDance.$('dance-dialog').open);familyDance.$('dance-reward').listeners.click();assert.equal(familyDance.$('dance-dialog').open,true);familyDance.api.deactivate();assert.equal(familyDance.$('dance-reward').hidden,true);assert.equal(familyDance.$('dance-dialog').open,false);
+const cycle=setup({storage:new Map([[pk,JSON.stringify({version:1,balance:0,nextReward:0,claimed:Array.from({length:500},(_,i)=>String(i))})]])});assert.equal(cycle.$('dance-reward').hidden,false);
+console.log('PASS: 50P dance unlock, replay, reload, failed exchange, shared snapshot, scope isolation, tenth milestone');
